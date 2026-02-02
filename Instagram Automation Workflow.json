@@ -1,0 +1,299 @@
+{
+  "name": "Instagram Automation Workflow",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        -272
+      ],
+      "id": "a3bc17b4-adaa-4cad-ad3d-b2875c06e18b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ea7a7ad9-b341-4ec7-86a1-32c8ab4604b7",
+              "name": "topic",
+              "value": "AI automation for small businesses",
+              "type": "string"
+            },
+            {
+              "id": "1289d068-f08e-44da-88a8-0af87a21a5b7",
+              "name": "brand_tone",
+              "value": "professional but friendly",
+              "type": "string"
+            },
+            {
+              "id": "45876ba1-286a-496c-8a13-83099d5651b7",
+              "name": "target_audience",
+              "value": "founders & non-tech business owners",
+              "type": "string"
+            },
+            {
+              "id": "6f167e81-3732-4185-b242-9c50f6bf497a",
+              "name": "platform",
+              "value": "instagram",
+              "type": "string"
+            },
+            {
+              "id": "46e484db-fbf3-4757-b24b-770743887c62",
+              "name": "emoji_level",
+              "value": "medium",
+              "type": "string"
+            },
+            {
+              "id": "01dfd919-3816-4531-8b8d-f581d3c5bb51",
+              "name": "language",
+              "value": "English",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        -272
+      ],
+      "id": "146d99f5-18fa-4e5a-aab6-d600bcc529c1",
+      "name": "Instagram specific"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional Instagram content strategist.\n\nCreate an Instagram caption based on the following input:\n\nTopic: {{$json.topic}}\nBrand Tone: {{$json.brand_tone}}\nTarget Audience: {{$json.target_audience}}\nEmoji Level: {{$json.emoji_level}}\nLanguage: {{$json.language}}\n\nInstagram rules:\n- Friendly and engaging\n- Short paragraphs\n- Emojis allowed\n- Include 5–8 relevant hashtags at the end\n\nReturn STRICT JSON only:\n\n{\n  \"instagram\": {\n    \"caption\": \"\"\n  }\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        -336,
+        -272
+      ],
+      "id": "dcab01c5-fb3e-45b5-b571-31df99bef614",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -64
+      ],
+      "id": "59a298d7-e81d-4b5c-bd81-b5245903b19b",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "3zuuwPla7pnS6UYC",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the raw text output from Gemini\nconst rawText = $json.text;\n\n// Remove markdown ```json and ```\nconst cleanedText = rawText\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\n// Parse JSON safely\nlet parsed;\ntry {\n  parsed = JSON.parse(cleanedText);\n} catch (error) {\n  throw new Error('Invalid JSON from LLM');\n}\n\n// Return clean structured JSON\nreturn parsed;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        -272
+      ],
+      "id": "537f15fa-28cc-497c-ba1b-886d4cf2e2bc",
+      "name": "Clean JSON"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3834bdcd-b300-4bd8-b260-30bb0e807e5c",
+              "name": "ig_caption",
+              "value": "={{$json.instagram.caption}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        128,
+        -272
+      ],
+      "id": "3cd5a2b7-1fea-4c80-92f8-4449e2c337c4",
+      "name": "Extract Caption"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v24.0/17841477672562999/media",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/x-www-form-urlencoded"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "https://upload.wikimedia.org/wikipedia/commons/9/99/Sample_User_Icon.png"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.ig_caption }}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAKgpnttrJsBQbpKA70Gbbh0jDEHkN47mr8sZBJmZBEuoUsNcJIH8mlZBU6ufd0dO97ioXD7wzoZCmXZAQ1QJ0jOtFciOdQd8ZC8wNsSe6ZCXIbZCJlby4f3ormW01gZAnIZAYQCzWJwjnmZAZAJjlj5qHeTW4RofWLGy9ofrayAgIW3ACiL9lnrTR8xuoZCRKCZAhWE5UQVlQDZB92"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        320,
+        -272
+      ],
+      "id": "5daf1ded-ce43-408f-a0ea-305047c66331",
+      "name": "Create Media Container"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v24.0/17841477672562999/media_publish",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{$json.id}}"
+            },
+            {
+              "name": "access_token",
+              "value": "EAAKgpnttrJsBQbpKA70Gbbh0jDEHkN47mr8sZBJmZBEuoUsNcJIH8mlZBU6ufd0dO97ioXD7wzoZCmXZAQ1QJ0jOtFciOdQd8ZC8wNsSe6ZCXIbZCJlby4f3ormW01gZAnIZAYQCzWJwjnmZAZAJjlj5qHeTW4RofWLGy9ofrayAgIW3ACiL9lnrTR8xuoZCRKCZAhWE5UQVlQDZB92"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        512,
+        -272
+      ],
+      "id": "7e554439-b178-4118-9442-a59423345508",
+      "name": "Publish Media"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Instagram specific",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram specific": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Clean JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean JSON": {
+      "main": [
+        [
+          {
+            "node": "Extract Caption",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Caption": {
+      "main": [
+        [
+          {
+            "node": "Create Media Container",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Media Container": {
+      "main": [
+        [
+          {
+            "node": "Publish Media",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0c643e55-d964-47e9-95cc-79a70c09940d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f9ca05499a65d18ad1bb67bd915d3e37f826b13f50755ca37c97d448d967f525"
+  },
+  "id": "pe9phDPFMFqljePX",
+  "tags": []
+}
